@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from selenium import webdriver
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import NoSuchElementException, TimeoutException
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webelement import WebElement
@@ -75,6 +75,12 @@ class BrowserSession:
     def find_element(self, by: str, value: str) -> WebElement:
         return self.driver.find_element(by, value)
 
+    def find_optional_element(self, by: str, value: str) -> WebElement | None:
+        try:
+            return self.find_element(by, value)
+        except NoSuchElementException:
+            return None
+
     def click_js(self, element: WebElement) -> None:
         self.driver.execute_script("arguments[0].click();", element)
 
@@ -89,8 +95,22 @@ class BrowserSession:
         element = self.find_element(By.ID, field_id)
         element.clear()
 
+    def clear_optional_field(self, field_id: str) -> bool:
+        element = self.find_optional_element(By.ID, field_id)
+        if element is None:
+            return False
+        element.clear()
+        return True
+
     def click_field(self, field_id: str) -> None:
         self.find_element(By.ID, field_id).click()
+
+    def click_optional_field(self, field_id: str) -> bool:
+        element = self.find_optional_element(By.ID, field_id)
+        if element is None:
+            return False
+        element.click()
+        return True
 
     def select_value(self, field_id: str, value: str) -> None:
         Select(self.find_element(By.ID, field_id)).select_by_value(value)
@@ -103,4 +123,3 @@ class BrowserSession:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.quit()
-

@@ -3,6 +3,7 @@ from __future__ import annotations
 import time
 from datetime import date
 
+from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.common.by import By
 
 from transleg.core.config import Settings
@@ -75,10 +76,15 @@ class AleffPortalClient:
             self.browser.select_value(field_id, value)
 
         for field_id in spec.clear_fields:
-            self.browser.clear_field(field_id)
+            self.browser.clear_optional_field(field_id)
 
         for field_id in spec.click_fields:
-            self.browser.click_field(field_id)
+            try:
+                self.browser.click_optional_field(field_id)
+            except WebDriverException:
+                # These clicks only clear/close autocomplete filters. Some report
+                # screens render part of them disabled or hidden depending on ACLs.
+                continue
 
         if spec.radio_button_id:
             radio = self.browser.wait_for_element(By.ID, spec.radio_button_id)
@@ -157,4 +163,3 @@ class AleffPortalClient:
         raise ReportGenerationError(
             f"O relatorio nao ficou pronto apos {max_attempts} tentativas."
         )
-
